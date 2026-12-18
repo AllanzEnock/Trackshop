@@ -6,5 +6,5 @@ export const firebaseConfig = {
   projectId: "trackshop-1b5b5",
   storageBucket: "trackshop-1b5b5.firebasestorage.app",
   messagingSenderId: "175048855622",
-  appId: ":175048855622:web:d95b685ab71b4031fb3a47""
+  appId: ":175048855622:web:d95b685ab71b4031fb3a47"
 };
