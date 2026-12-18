@@ -173,7 +173,7 @@ const fmt=n=>Math.round(+n||0).toLocaleString('en-US');
 const day=t=>{const x=t?new Date(t):new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const enc=encodeURIComponent,sumA=(a,f)=>a.reduce((t,x)=>t+f(x),0);
-const VERSION='1.1';
+const VERSION='1.2';
 /* Put your WhatsApp number here (country code, digits only, e.g. '256700123456') so feedback comes to you. */
 const FEEDBACK_WA='';
 const KEY='shoptrack.v1';let mem=null;
@@ -482,10 +482,8 @@ async pinsave(){const a=$('#pn1').value,b=$('#pn2').value;if(S.pin&&(await hp($(
 pinrm(){sheet(`<h3>Remove PIN?</h3><label>Enter your current PIN<input id="pn0" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><div class="acts"><button class="go danger" data-a="pinrm2">Remove PIN</button><button data-a="close">Cancel</button></div>`)},
 async pinrm2(){if((await hp($('#pn0').value))!==S.pin)return toast('Your current PIN is wrong.');S.pin='';save();close();view();toast('PIN removed')}};
 /* ---------- online backup & sync ---------- */
-/* Paste your Firebase values here (Project settings > Your apps). */
-const FIREBASE_CONFIG={apiKey:'PASTE_API_KEY',authDomain:'PASTE_AUTH_DOMAIN',projectId:'PASTE_PROJECT_ID',storageBucket:'PASTE_STORAGE_BUCKET',messagingSenderId:'PASTE_SENDER_ID',appId:'PASTE_APP_ID'};
 const SC=['p','s','y','e','u','z','cl','k'],SYNCK='shoptrack.sync',BASEK='shoptrack.base';
-const CL={cfg:!/^PASTE/.test(FIREBASE_CONFIG.apiKey),ad:null,user:null,st:'off',init:false,ask:false,err:false,fail:false,R:{},got:{},pend:{},un:[],B:null,last:0};
+const CL={cfg:false,ad:null,user:null,st:'off',init:false,ask:false,err:false,fail:false,R:{},got:{},pend:{},un:[],B:null,last:0};
 const cj=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x);
 const hs=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=((a<<5)+a+c)|0;b=((b*33)^c)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)};
 const rid=(c,r)=>c==='k'?enc(r.n).slice(0,200):r.id;
@@ -597,13 +595,17 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 
 </script>
 <script type="module">
-const B='https://www.gstatic.com/firebasejs/10.14.1/';
-let booting=false;
-async function boot(){if(booting||!CL.cfg||CL.ad)return;booting=true;
-try{const[a,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-const app=a.initializeApp(FIREBASE_CONFIG),auth=au.getAuth(app);let db;
+const B='https://www.gstatic.com/firebasejs/13.4.0/';
+let booting=false,cfg=null;
+async function boot(){if(booting||CL.ad)return;booting=true;
+try{
+if(!cfg){const m=await import('./firebase-config.js'),c=m.firebaseConfig||m.default;
+if(!c||!c.apiKey||!c.projectId||/^PASTE/i.test(c.apiKey)||/^PASTE/i.test(c.projectId)){booting=false;return}
+cfg=c;CL.cfg=true;cloudUI()}
+const[a,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+const app=a.initializeApp(cfg),auth=au.getAuth(app);let db;
 try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
-cloudReady({auth,db,AU:au,fs})}catch(e){booting=false;cloudFail()}}
+cloudReady({auth,db,AU:au,fs})}catch(e){booting=false;if(cfg)cloudFail()}}
 boot();addEventListener('online',boot);
 </script>
 </body>
